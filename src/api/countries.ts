@@ -247,12 +247,26 @@ async function adminSend<T>(method: string, path: string, body?: unknown): Promi
 
 export const saveContacts = (code: string, c: Contacts) => adminSend<Contacts>("PUT", `/countries/${code}/contacts`, c);
 
-export const savePost = (post: Post & {country?: string | null}, isNew: boolean) =>
-    isNew ? adminSend<Post>("POST", "/posts", post) : adminSend<Post>("PUT", `/posts/${encodeURIComponent(post.slug)}`, post);
+// The API schema rejects null / empty optional strings, so drop them before sending.
+const compact = <T extends object>(o: T): T =>
+    Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== "")) as T;
+
+export const savePost = (post: Post & {country?: string | null}, isNew: boolean) => {
+    const {slug, ...rest} = compact(post);
+    return isNew
+        ? adminSend<Post>("POST", "/posts", {slug, ...rest})
+        : adminSend<Post>("PUT", `/posts/${encodeURIComponent(post.slug)}`, rest);
+};
 export const deletePost = (slug: string) => adminSend<void>("DELETE", `/posts/${encodeURIComponent(slug)}`);
 
-export const saveTestimonial = (t: Testimonial, isNew: boolean) =>
-    isNew ? adminSend<Testimonial>("POST", "/testimonials", t) : adminSend<Testimonial>("PUT", `/testimonials/${encodeURIComponent(t.id)}`, t);
+export const saveTestimonial = (t: Testimonial, isNew: boolean) => {
+    const {id, country, ...base} = t;
+    void id;
+    const rest = {...base, ...(country ? {country} : {})};
+    return isNew
+        ? adminSend<Testimonial>("POST", "/testimonials", rest)
+        : adminSend<Testimonial>("PUT", `/testimonials/${encodeURIComponent(t.id)}`, rest);
+};
 export const deleteTestimonial = (id: string) => adminSend<void>("DELETE", `/testimonials/${encodeURIComponent(id)}`);
 
 export async function fetchAllReviews(): Promise<Review[]> {
