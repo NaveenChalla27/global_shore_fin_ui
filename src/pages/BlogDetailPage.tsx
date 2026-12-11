@@ -1,3 +1,4 @@
+import {useContentVersion} from "../hooks/useContentVersion";
 import {useEffect, useMemo, useState} from "react";
 import {Link, useParams} from "react-router-dom";
 import shared from "../styles/shared.module.css";
@@ -9,6 +10,7 @@ export default function BlogDetailPage() {
     const {slug = ""} = useParams();
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
+    const version = useContentVersion();
     const {open} = useBooking();
 
     useEffect(() => {
@@ -21,7 +23,7 @@ export default function BlogDetailPage() {
         })
         .finally(() => setLoading(false));
         return () => ctrl.abort();
-    }, []);
+    }, [version]);
 
     const post = useMemo(() => posts.find((p) => p.slug === slug), [posts, slug]);
     const related = useMemo(

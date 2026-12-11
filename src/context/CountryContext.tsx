@@ -1,4 +1,5 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from "react";
+import {useContentVersion} from "../hooks/useContentVersion";
 import {fetchCountries} from "../api/countries";
 import {type Country, type Service, type ServiceKey} from "../data/countries";
 
@@ -40,10 +41,10 @@ export function CountryProvider({children}: {children: ReactNode}) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
+    const version = useContentVersion();
 
     useEffect(() => {
         const ctrl = new AbortController();
-        setLoading(true);
         setError(null);
         fetchCountries(ctrl.signal)
         .then((list) => setCountries(list))
@@ -52,7 +53,7 @@ export function CountryProvider({children}: {children: ReactNode}) {
         })
         .finally(() => setLoading(false));
         return () => ctrl.abort();
-    }, [reloadKey]);
+    }, [reloadKey, version]);
 
     const country = useMemo(
         () => countries.find((c) => c.code === code) ?? countries[0] ?? PLACEHOLDER_COUNTRY,
@@ -60,6 +61,7 @@ export function CountryProvider({children}: {children: ReactNode}) {
     );
 
     const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
+
 
     const value = useMemo<CountryContextValue>(() => {
         const visibleServices =

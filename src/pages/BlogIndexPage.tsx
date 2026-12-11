@@ -1,3 +1,4 @@
+import {useContentVersion} from "../hooks/useContentVersion";
 import {useEffect, useMemo, useState} from "react";
 import {Link} from "react-router-dom";
 import shared from "../styles/shared.module.css";
@@ -9,6 +10,7 @@ const ALL = "All";
 export default function BlogIndexPage() {
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
+    const version = useContentVersion();
     const [activeTag, setActiveTag] = useState<string>(ALL);
 
     useEffect(() => {
@@ -22,7 +24,7 @@ export default function BlogIndexPage() {
         })
         .finally(() => setLoading(false));
         return () => ctrl.abort();
-    }, []);
+    }, [version]);
 
     const tags = useMemo(() => {
         const set = new Set<string>();

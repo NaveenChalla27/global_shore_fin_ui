@@ -3,6 +3,7 @@ import {IconArrow, IconBriefcase, IconBuilding, IconCalculator, IconShield, Icon
 import shared from "../../styles/shared.module.css";
 import styles from "./ServicesGrid.module.css";
 import {useCountry} from "../../context/CountryContext";
+import {useServices} from "../../context/ServicesContext";
 import type {KnownServiceKey} from "../../data/countries";
 import type {ReactNode} from "react";
 
@@ -25,7 +26,17 @@ const KEY_TO_SERVICE_SLUG: Record<KnownServiceKey, string> = {
 };
 
 export default function ServicesGrid() {
+    const {categories} = useServices();
     const {country, selectedServices, toggleService, clearServices, visibleServices} = useCountry();
+
+    // Prefer the catalog category with the same key, then the first service named by the key, then the legacy map.
+    const serviceLink = (key: string) => {
+        const cat = categories.find((x) => x.slug === key);
+        const svc = cat?.services[0]?.slug ?? categories.flatMap((x) => x.services).find((x) => x.slug === key)?.slug;
+        const legacy = KEY_TO_SERVICE_SLUG[key as KnownServiceKey];
+        const slug = svc ?? (legacy && categories.some((x) => x.services.some((s) => s.slug === legacy)) ? legacy : null);
+        return slug ? `/services/${slug}` : "/services";
+    };
 
     return (
         <section className={shared.section} id="services">
@@ -73,7 +84,7 @@ export default function ServicesGrid() {
                                     ))}
                                 </ul>
                             )}
-                            <Link to={`/services/${KEY_TO_SERVICE_SLUG[c.key as KnownServiceKey] ?? ""}`} className={shared.btnGhost}>
+                            <Link to={serviceLink(c.key)} className={shared.btnGhost}>
                                 Learn More <IconArrow size={14} />
                             </Link>
                         </div>

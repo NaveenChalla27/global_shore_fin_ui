@@ -8,7 +8,9 @@ import {useCountry} from "../../context/CountryContext";
 
 const VALID_THUMBS = new Set(["thumb", "thumb2", "thumb3"]);
 
+import {useContentVersion} from "../../hooks/useContentVersion";
 export default function BlogPosts() {
+    const version = useContentVersion();
     const {country} = useCountry();
     const [posts, setPosts] = useState<Post[]>([]);
 
@@ -20,7 +22,7 @@ export default function BlogPosts() {
             if ((err as Error).name !== "AbortError") console.warn("[BlogPosts]", err);
         });
         return () => ctrl.abort();
-    }, [country.code]);
+    }, [country.code, version]);
 
     if (posts.length === 0) return null;
 

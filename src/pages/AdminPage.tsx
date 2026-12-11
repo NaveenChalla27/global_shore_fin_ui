@@ -2,6 +2,7 @@ import {useEffect, useMemo, useState} from "react";
 import shared from "../styles/shared.module.css";
 import styles from "./AdminPage.module.css";
 import {useCountry} from "../context/CountryContext";
+import {useContentVersion} from "../hooks/useContentVersion";
 import AdminCountries from "./AdminCountries";
 import {AdminContacts, AdminPosts, AdminReviews, AdminServiceCatalog, AdminTestimonials} from "./AdminContent";
 import {fetchBookings, loginAdmin, logoutAdmin, checkAuth, type Booking} from "../api/countries";
@@ -156,6 +157,7 @@ function AdminDashboard({onLogout}: {onLogout: () => void}) {
     const [error, setError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [reloadTick, setReloadTick] = useState(0);
+    const version = useContentVersion();
     const {country: sel} = useCountry();
     const inLocation = (v?: string) => {
         const x = (v ?? "").trim().toLowerCase();
@@ -174,7 +176,7 @@ function AdminDashboard({onLogout}: {onLogout: () => void}) {
         })
         .finally(() => setLoading(false));
         return () => ctrl.abort();
-    }, [reloadTick]);
+    }, [reloadTick, version]);
 
     const locBookings = useMemo(
         () => (bookings ?? []).filter((b) => inLocation(b.country)),

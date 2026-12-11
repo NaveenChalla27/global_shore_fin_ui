@@ -1,4 +1,5 @@
-import {useCallback, useEffect, useState} from "react";
+import {useContentVersion} from "../../hooks/useContentVersion";
+import {useEffect, useState} from "react";
 import {IconQuote} from "../Icons";
 import shared from "../../styles/shared.module.css";
 import styles from "./Testimonials.module.css";
@@ -28,13 +29,7 @@ const reviewToCard = (r: Review): Testimonial => ({
 export default function Testimonials() {
     const {country} = useCountry();
     const [items, setItems] = useState<Testimonial[]>([]);
-    const [reload, setReload] = useState(0);
-    const refresh = useCallback(() => setReload((n) => n + 1), []);
-
-    useEffect(() => {
-        window.addEventListener("reviews:updated", refresh);
-        return () => window.removeEventListener("reviews:updated", refresh);
-    }, [refresh]);
+    const reload = useContentVersion();
 
     useEffect(() => {
         const controller = new AbortController();

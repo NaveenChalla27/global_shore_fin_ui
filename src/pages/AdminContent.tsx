@@ -3,7 +3,7 @@ import shared from "../styles/shared.module.css";
 import styles from "./AdminPage.module.css";
 import {useCountry} from "../context/CountryContext";
 import {
-    deletePost, deleteReview, deleteTestimonial, fetchAllReviews, fetchContacts, fetchPosts, fetchServiceCategories,
+    deletePost, deleteReview, deleteTestimonial, fetchAllReviews, fetchContacts, fetchPosts, fetchServiceCatalog,
     fetchTestimonials, saveContacts, savePost, saveServiceCategories, saveTestimonial, setReviewStatus,
     type Contacts, type Faq, type Post, type Review, type ServiceCategory, type ServiceDetail, type Testimonial,
 } from "../api/countries";
@@ -275,10 +275,39 @@ const textToFaqs = (v: string): Faq[] =>
     });
 
 export function AdminServiceCatalog() {
+    const {country} = useCountry();
     const [cats, setCats] = useState<ServiceCategory[] | null>(null);
+    const [custom, setCustom] = useState(true);
     const {err, ok, run} = useAction();
-    useEffect(() => { fetchServiceCategories().then(setCats).catch(() => setCats([])); }, []);
+    useEffect(() => {
+        setCats(null);
+        fetchServiceCatalog(undefined, country.code)
+            .then((r) => { setCats(r.categories); setCustom(r.custom); })
+            .catch(() => setCats([]));
+    }, [country.code]);
     if (!cats) return <div className={styles.loading}>Loading…</div>;
+
+    // Turn the country's home-page cards into catalog categories (each bullet becomes a service page).
+    const buildFromCards = () => {
+        if (cats.length > 0 && !confirm("Replace the catalog below with one built from this country's service cards?")) return;
+        setCats(country.services.map((card) => ({
+            slug: slugify(card.key),
+            name: card.title,
+            blurb: card.desc ?? "",
+            services: (card.items ?? []).map((name) => ({
+                slug: `${slugify(country.code)}-${slugify(card.key)}-${slugify(name)}`,
+                name,
+                category: card.title,
+                categorySlug: slugify(card.key),
+                benefit: card.desc ?? "",
+                description: `${name} — part of our ${card.title} services in ${country.name}. Edit this text to describe the service.`,
+                whoFor: [],
+                includes: [],
+                whyChoose: [],
+                faqs: [],
+            })),
+        })));
+    };
 
     const setCat = (i: number, p: Partial<ServiceCategory>) => setCats(cats.map((c, j) => (j === i ? {...c, ...p} : c)));
     const setSvc = (i: number, k: number, p: Partial<ServiceDetail>) =>
@@ -286,10 +315,18 @@ export function AdminServiceCatalog() {
 
     return (
         <div className={styles.editor}>
-            <h2>Services catalog</h2>
+            <h2>{country.flag} {country.name} services catalog</h2>
             <p className={styles.muted}>
-                Powers the Services menu, the footer and every /services page. Group services into categories; each service has its own detail page.
+                Powers the Services menu, the footer and the /services pages for {country.name} only. Switch country using the selector in the header.
             </p>
+            {!custom && (
+                <div className={styles.error} style={{background: "#fffaeb", color: "#93370d", borderColor: "#fedf89"}}>
+                    {country.name} has no catalog of its own yet, so visitors currently see the default (US) catalog. Edit and save to create one just for {country.name}.
+                </div>
+            )}
+            <div className={styles.field}>
+                <button type="button" className={styles.refresh} onClick={buildFromCards}>Build from {country.name} service cards</button>
+            </div>
             {cats.map((c, i) => (
                 <div key={i} className={styles.svcCard}>
                     <div className={styles.svcHead}>
@@ -331,7 +368,7 @@ export function AdminServiceCatalog() {
             </div>
             <div className={styles.actions}>
                 <button type="button" className={shared.btnPrimary}
-                    onClick={() => run(() => saveServiceCategories(cats.map((c) => ({...c, services: c.services.map((s) => ({...s, category: c.name, categorySlug: c.slug}))}))))}>
+                    onClick={() => run(async () => { await saveServiceCategories(country.code, cats.map((c) => ({...c, services: c.services.map((s) => ({...s, category: c.name, categorySlug: c.slug}))}))); setCustom(true); })}>
                     Save catalog
                 </button>
                 <Msg err={err} ok={ok} />

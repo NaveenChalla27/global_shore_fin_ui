@@ -7,6 +7,10 @@ import type { Country } from "../data/countries";
  */
 const API_BASE: string = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api";
 
+/** Fired after any successful admin save so live data (header, services, contacts…) refetches itself. */
+export const CONTENT_UPDATED = "content:updated";
+const notifyUpdated = () => window.dispatchEvent(new Event(CONTENT_UPDATED));
+
 export type CountriesResponse = {countries: Country[]};
 
 async function tryFetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
@@ -213,10 +217,24 @@ export type ServiceCategory = {
 
 export type ServiceCategoriesResponse = {categories: ServiceCategory[]};
 
-export async function fetchServiceCategories(signal?: AbortSignal): Promise<ServiceCategory[]> {
-    const data = await tryFetchJson(`${API_BASE}/service-categories`, signal);
-    const list = (data as ServiceCategoriesResponse).categories;
-    return Array.isArray(list) ? list : [];
+export type ServiceCatalog = {categories: ServiceCategory[]; custom: boolean};
+
+/** `custom` is false when the country has no catalog of its own yet (default catalog is shown). */
+export async function fetchServiceCatalog(signal?: AbortSignal, countryCode?: string): Promise<ServiceCatalog> {
+    let data: {categories?: ServiceCategory[]; custom?: boolean};
+    try {
+        const url = countryCode ? `${API_BASE}/countries/${countryCode}/service-categories` : `${API_BASE}/service-categories`;
+        data = (await tryFetchJson(url, signal)) as typeof data;
+    } catch (err) {
+        if ((err as Error).name === "AbortError" || !countryCode) throw err;
+        // API without per-country catalogs yet: use the default catalog.
+        data = (await tryFetchJson(`${API_BASE}/service-categories`, signal)) as typeof data;
+    }
+    return {categories: Array.isArray(data.categories) ? data.categories : [], custom: Boolean(data.custom)};
+}
+
+export async function fetchServiceCategories(signal?: AbortSignal, countryCode?: string): Promise<ServiceCategory[]> {
+    return (await fetchServiceCatalog(signal, countryCode)).categories;
 }
 
 export async function updateCountry(code: string, patch: Partial<Country>, signal?: AbortSignal): Promise<Country> {
@@ -228,6 +246,7 @@ export async function updateCountry(code: string, patch: Partial<Country>, signa
         body: JSON.stringify(patch),
     });
     if (!res.ok) throw new Error(await errorDetail(res, `HTTP ${res.status}`));
+    notifyUpdated();
     return (await res.json()) as Country;
 }
 
@@ -242,6 +261,7 @@ async function adminSend<T>(method: string, path: string, body?: unknown): Promi
         body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!res.ok) throw new Error(await errorDetail(res, `HTTP ${res.status}`));
+    if (method !== "GET") notifyUpdated();
     return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
@@ -276,5 +296,5 @@ export async function fetchAllReviews(): Promise<Review[]> {
 export const setReviewStatus = (id: string, status: string) => adminSend<Review>("PUT", `/reviews/${encodeURIComponent(id)}/status`, {status});
 export const deleteReview = (id: string) => adminSend<void>("DELETE", `/reviews/${encodeURIComponent(id)}`);
 
-export const saveServiceCategories = (categories: ServiceCategory[]) =>
-    adminSend<{categories: ServiceCategory[]}>("PUT", "/service-categories", {categories});
+export const saveServiceCategories = (countryCode: string, categories: ServiceCategory[]) =>
+    adminSend<{categories: ServiceCategory[]}>("PUT", `/countries/${countryCode}/service-categories`, {categories});

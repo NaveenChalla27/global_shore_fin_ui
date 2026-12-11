@@ -1,4 +1,5 @@
 import {createContext, useCallback, useContext, useEffect, useState, type ReactNode} from "react";
+import {useContentVersion} from "../hooks/useContentVersion";
 import {fetchContacts, type Contacts} from "../api/countries";
 import {useCountry} from "./CountryContext";
 
@@ -17,6 +18,7 @@ export function ContactsProvider({children}: {children: ReactNode}) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
+    const version = useContentVersion();
 
     useEffect(() => {
         if (!country.code) return;
@@ -30,9 +32,10 @@ export function ContactsProvider({children}: {children: ReactNode}) {
         })
         .finally(() => setLoading(false));
         return () => ctrl.abort();
-    }, [reloadKey, country.code]);
+    }, [reloadKey, country.code, version]);
 
     const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
+
 
     return <ContactsContext.Provider value={{contacts, loading, error, refresh}}>{children}</ContactsContext.Provider>;
 }
