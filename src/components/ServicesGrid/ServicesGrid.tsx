@@ -3,10 +3,10 @@ import {IconArrow, IconBriefcase, IconBuilding, IconCalculator, IconShield, Icon
 import shared from "../../styles/shared.module.css";
 import styles from "./ServicesGrid.module.css";
 import {useCountry} from "../../context/CountryContext";
-import type {ServiceKey} from "../../data/countries";
+import type {KnownServiceKey} from "../../data/countries";
 import type {ReactNode} from "react";
 
-const ICONS: Record<ServiceKey, ReactNode> = {
+const ICONS: Record<KnownServiceKey, ReactNode> = {
     payroll: <IconUsers />,
     tax: <IconCalculator />,
     accounting: <IconBriefcase />,
@@ -15,7 +15,7 @@ const ICONS: Record<ServiceKey, ReactNode> = {
     advisory: <IconBriefcase />,
 };
 
-const KEY_TO_SERVICE_SLUG: Record<ServiceKey, string> = {
+const KEY_TO_SERVICE_SLUG: Record<KnownServiceKey, string> = {
     payroll: "payroll-services",
     tax: "individual-taxation",
     accounting: "accounting-services",
@@ -63,10 +63,17 @@ export default function ServicesGrid() {
                 <div className={styles.grid}>
                     {visibleServices.map((c) => (
                         <div className={styles.card} key={c.key}>
-                            <div className={styles.iconCircle}>{ICONS[c.key]}</div>
+                            <div className={styles.iconCircle}>{ICONS[c.key as KnownServiceKey] ?? <IconBriefcase />}</div>
                             <h4 className={styles.title}>{c.title}</h4>
                             <p className={styles.desc}>{c.desc}</p>
-                            <Link to={`/services/${KEY_TO_SERVICE_SLUG[c.key]}`} className={shared.btnGhost}>
+                            {c.items && c.items.length > 0 && (
+                                <ul className={styles.items}>
+                                    {c.items.map((i) => (
+                                        <li key={i}>{i}</li>
+                                    ))}
+                                </ul>
+                            )}
+                            <Link to={`/services/${KEY_TO_SERVICE_SLUG[c.key as KnownServiceKey] ?? ""}`} className={shared.btnGhost}>
                                 Learn More <IconArrow size={14} />
                             </Link>
                         </div>

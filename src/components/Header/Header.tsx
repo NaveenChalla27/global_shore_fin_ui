@@ -14,6 +14,7 @@ import ReviewModal from "../ReviewModal/ReviewModal";
 export default function Header() {
     const {contacts} = useContacts();
     const {open: openBooking} = useBooking();
+    const isAdmin = useLocation().pathname.startsWith("/admin");
     const {categories} = useServices();
     const {country} = useCountry();
     const [reviewOpen, setReviewOpen] = useState(false);
@@ -125,16 +126,20 @@ export default function Header() {
                     >
                         <IconMenu />
                     </button>
-                    <button
-                        type="button"
-                        className={`${shared.btnPrimary} ${styles.reviewBtn}`}
-                        onClick={() => setReviewOpen(true)}
-                    >
-                        Write a Review
-                    </button>
-                    <button type="button" className={shared.btnPrimary} onClick={() => openBooking({})}>
-                        Book Consultation
-                    </button>
+                    {!isAdmin && (
+                        <>
+                            <button
+                                type="button"
+                                className={`${shared.btnPrimary} ${styles.reviewBtn}`}
+                                onClick={() => setReviewOpen(true)}
+                            >
+                                Write a Review
+                            </button>
+                            <button type="button" className={shared.btnPrimary} onClick={() => openBooking({})}>
+                                Book Consultation
+                            </button>
+                        </>
+                    )}
                 </div>
             </div>
 
@@ -203,16 +208,18 @@ export default function Header() {
                                 <Link to="/#contact" onClick={() => setMobileOpen(false)}>
                                     Contact
                                 </Link>
-                                <button
-                                    type="button"
-                                    className={styles.mobileToggle}
-                                    onClick={() => {
-                                        setMobileOpen(false);
-                                        setReviewOpen(true);
-                                    }}
-                                >
-                                    <span>Write a Review</span>
-                                </button>
+                                {!isAdmin && (
+                                    <button
+                                        type="button"
+                                        className={styles.mobileToggle}
+                                        onClick={() => {
+                                            setMobileOpen(false);
+                                            setReviewOpen(true);
+                                        }}
+                                    >
+                                        <span>Write a Review</span>
+                                    </button>
+                                )}
                             </nav>
                         </div>
                     </>,

@@ -1,9 +1,21 @@
 import {useEffect, useMemo, useState} from "react";
 import shared from "../styles/shared.module.css";
 import styles from "./AdminPage.module.css";
+import {useCountry} from "../context/CountryContext";
+import AdminCountries from "./AdminCountries";
+import {AdminContacts, AdminPosts, AdminReviews, AdminServiceCatalog, AdminTestimonials} from "./AdminContent";
 import {fetchBookings, loginAdmin, logoutAdmin, checkAuth, type Booking} from "../api/countries";
 
-type Tab = "bookings" | "customers";
+type Tab = "bookings" | "customers" | "countries" | "contacts" | "posts" | "testimonials" | "reviews" | "catalog";
+
+const EXTRA_TABS: {id: Tab; label: string}[] = [
+    {id: "countries", label: "Countries"},
+    {id: "catalog", label: "Services"},
+    {id: "contacts", label: "Contacts"},
+    {id: "posts", label: "Blog"},
+    {id: "testimonials", label: "Testimonials"},
+    {id: "reviews", label: "Reviews"},
+];
 
 type Customer = {
     name: string;
@@ -144,6 +156,11 @@ function AdminDashboard({onLogout}: {onLogout: () => void}) {
     const [error, setError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [reloadTick, setReloadTick] = useState(0);
+    const {country: sel} = useCountry();
+    const inLocation = (v?: string) => {
+        const x = (v ?? "").trim().toLowerCase();
+        return x === sel.code.toLowerCase() || x === sel.name.toLowerCase();
+    };
 
     useEffect(() => {
         const ctrl = new AbortController();
@@ -159,18 +176,23 @@ function AdminDashboard({onLogout}: {onLogout: () => void}) {
         return () => ctrl.abort();
     }, [reloadTick]);
 
-    const customers = useMemo(() => aggregateCustomers(bookings ?? []), [bookings]);
+    const locBookings = useMemo(
+        () => (bookings ?? []).filter((b) => inLocation(b.country)),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [bookings, sel]
+    );
+    const customers = useMemo(() => aggregateCustomers(locBookings), [locBookings]);
 
     const q = query.trim().toLowerCase();
     const filteredBookings = useMemo(() => {
-        const list = bookings ?? [];
+        const list = locBookings;
         if (!q) return list;
         return list.filter((b) =>
             [b.name, b.email, b.phone, b.country, b.service, b.message]
             .filter(Boolean)
             .some((v) => String(v).toLowerCase().includes(q))
         );
-    }, [bookings, q]);
+    }, [locBookings, q]);
 
     const filteredCustomers = useMemo(() => {
         if (!q) return customers;
@@ -186,7 +208,7 @@ function AdminDashboard({onLogout}: {onLogout: () => void}) {
                     <div className={styles.header}>
                         <div>
                             <h1>Admin Dashboard</h1>
-                            <div className={styles.muted}>Bookings and customer enquiries</div>
+                            <div className={styles.muted}>Bookings and customer enquiries for {sel.name}</div>
                         </div>
                         <div className={styles.tabs} role="tablist">
                             <button
@@ -195,7 +217,7 @@ function AdminDashboard({onLogout}: {onLogout: () => void}) {
                                 className={`${styles.tab} ${tab === "bookings" ? styles.tabActive : ""}`}
                                 onClick={() => setTab("bookings")}
                             >
-                                Bookings ({bookings?.length ?? 0})
+                                Bookings ({locBookings.length})
                             </button>
                             <button
                                 role="tab"
@@ -205,12 +227,38 @@ function AdminDashboard({onLogout}: {onLogout: () => void}) {
                             >
                                 Customers ({customers.length})
                             </button>
+{EXTRA_TABS.map((t) => (
+                                <button
+                                    key={t.id}
+                                    role="tab"
+                                    aria-selected={tab === t.id}
+                                    className={`${styles.tab} ${tab === t.id ? styles.tabActive : ""}`}
+                                    onClick={() => setTab(t.id)}
+                                >
+                                    {t.label}
+                                </button>
+                            ))}
                         </div>
-                        <button type="button" className={styles.refresh} onClick={onLogout}>
-                            Sign out
-                        </button>
+                        <div style={{display: "flex", gap: 8, marginLeft: "auto"}}>
+                            <button type="button" className={styles.refresh} onClick={onLogout}>
+                                Sign out
+                            </button>
+                        </div>
                     </div>
 
+                    {tab === "countries" ? (
+                        <AdminCountries />
+                    ) : tab === "catalog" ? (
+                        <AdminServiceCatalog />
+                    ) : tab === "contacts" ? (
+                        <AdminContacts />
+                    ) : tab === "posts" ? (
+                        <AdminPosts />
+                    ) : tab === "testimonials" ? (
+                        <AdminTestimonials />
+                    ) : tab === "reviews" ? (
+                        <AdminReviews />
+                    ) : (<>
                     <div className={styles.toolbar}>
                         <input
                             type="search"
@@ -304,6 +352,7 @@ function AdminDashboard({onLogout}: {onLogout: () => void}) {
                             </table>
                         )}
                     </div>
+                    </>)}
                 </div>
             </div>
         </section>

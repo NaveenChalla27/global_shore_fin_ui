@@ -1,11 +1,14 @@
 
 
-export type ServiceKey = "payroll" | "tax" | "accounting" | "compliance" | "formation" | "advisory";
+export type KnownServiceKey = "payroll" | "tax" | "accounting" | "compliance" | "formation" | "advisory";
+// Admin-created services may use any key (e.g. "direct-taxation").
+export type ServiceKey = KnownServiceKey | (string & {});
 
 export type Service = {
     key: ServiceKey;
     title: string;
     desc?: string;
+    items?: string[];
 };
 
 export type Stat = {
@@ -25,4 +28,5 @@ export type Country = {
     trustBadges: string[];
     services: Service[];
     stats: Stat[];
+    audience?: string[];
 };

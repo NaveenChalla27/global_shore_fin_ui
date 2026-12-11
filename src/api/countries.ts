@@ -218,3 +218,49 @@ export async function fetchServiceCategories(signal?: AbortSignal): Promise<Serv
     const list = (data as ServiceCategoriesResponse).categories;
     return Array.isArray(list) ? list : [];
 }
+
+export async function updateCountry(code: string, patch: Partial<Country>, signal?: AbortSignal): Promise<Country> {
+    const res = await fetch(`${API_BASE}/countries/${encodeURIComponent(code)}`, {
+        method: "PUT",
+        signal,
+        credentials: "include",
+        headers: {"Content-Type": "application/json", Accept: "application/json"},
+        body: JSON.stringify(patch),
+    });
+    if (!res.ok) throw new Error(await errorDetail(res, `HTTP ${res.status}`));
+    return (await res.json()) as Country;
+}
+
+// ---------------------------------------------------------------------------
+// Admin write helpers (all require the admin session cookie)
+// ---------------------------------------------------------------------------
+async function adminSend<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        credentials: "include",
+        headers: {"Content-Type": "application/json", Accept: "application/json"},
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await errorDetail(res, `HTTP ${res.status}`));
+    return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+export const saveContacts = (code: string, c: Contacts) => adminSend<Contacts>("PUT", `/countries/${code}/contacts`, c);
+
+export const savePost = (post: Post & {country?: string | null}, isNew: boolean) =>
+    isNew ? adminSend<Post>("POST", "/posts", post) : adminSend<Post>("PUT", `/posts/${encodeURIComponent(post.slug)}`, post);
+export const deletePost = (slug: string) => adminSend<void>("DELETE", `/posts/${encodeURIComponent(slug)}`);
+
+export const saveTestimonial = (t: Testimonial, isNew: boolean) =>
+    isNew ? adminSend<Testimonial>("POST", "/testimonials", t) : adminSend<Testimonial>("PUT", `/testimonials/${encodeURIComponent(t.id)}`, t);
+export const deleteTestimonial = (id: string) => adminSend<void>("DELETE", `/testimonials/${encodeURIComponent(id)}`);
+
+export async function fetchAllReviews(): Promise<Review[]> {
+    const data = await adminSend<{reviews: Review[]}>("GET", "/reviews/admin");
+    return data.reviews ?? [];
+}
+export const setReviewStatus = (id: string, status: string) => adminSend<Review>("PUT", `/reviews/${encodeURIComponent(id)}/status`, {status});
+export const deleteReview = (id: string) => adminSend<void>("DELETE", `/reviews/${encodeURIComponent(id)}`);
+
+export const saveServiceCategories = (categories: ServiceCategory[]) =>
+    adminSend<{categories: ServiceCategory[]}>("PUT", "/service-categories", {categories});

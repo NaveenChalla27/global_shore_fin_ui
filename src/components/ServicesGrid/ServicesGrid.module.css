@@ -82,3 +82,11 @@
     margin-bottom: var(--s-2);
     line-height: 1.6;
 }
+
+.items {
+    margin: 0 0 16px;
+    padding-left: 18px;
+    font-size: 14px;
+    color: #475467;
+    text-align: left;
+}

@@ -1,4 +1,4 @@
-import {BrowserRouter, Route, Routes} from "react-router-dom";
+import {BrowserRouter, Route, Routes, useLocation} from "react-router-dom";
 import Header from "./components/Header/Header";
 import Footer from "./components/Footer/Footer";
 import WhatsAppFab from "./components/WhatsAppFab/WhatsAppFab";
@@ -11,9 +11,10 @@ import BlogIndexPage from "./pages/BlogIndexPage";
 import BlogDetailPage from "./pages/BlogDetailPage";
 import AdminPage from "./pages/AdminPage";
 
-export default function App() {
+function Layout() {
+    const isAdmin = useLocation().pathname.startsWith("/admin");
     return (
-        <BrowserRouter>
+        <>
             <ScrollToHash />
             <Header />
             <main>
@@ -27,9 +28,17 @@ export default function App() {
                     <Route path="*" element={<HomePage />} />
                 </Routes>
             </main>
-            <Footer />
-            <WhatsAppFab />
-            <BookingModal />
+            {!isAdmin && <Footer />}
+            {!isAdmin && <WhatsAppFab />}
+            {!isAdmin && <BookingModal />}
+        </>
+    );
+}
+
+export default function App() {
+    return (
+        <BrowserRouter>
+            <Layout />
         </BrowserRouter>
     );
 }
